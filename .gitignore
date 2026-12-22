@@ -1,0 +1,5 @@
+vendor/
+dev/
+.DS_Store
+smb/build-*/
+smb/zigcc/

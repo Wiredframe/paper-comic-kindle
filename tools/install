@@ -1,0 +1,17 @@
+#!/bin/zsh
+# Spielt Paper Comic per USB auf den Kindle (eine MTP-Sitzung, KOReader beendet):
+#   app/ -> /mnt/us/papercomic/app (ersetzt), Startskript -> documents,
+#   optional CBZ-Dateien -> /mnt/us/comics, ein Backup von Paper Comic Reader
+#   -> /mnt/us/papercomic/import (dann im Menü "Backup importieren").
+#   tools/install [--import backup.zip] [heft.cbz ...]
+basis=${0:A:h:h}
+# mtp-putdir: kleines libmtp-Programm (MTP_PUTDIR), ohne es die Ordner von Hand kopieren (siehe README)
+putdir=${MTP_PUTDIR:-$(command -v mtp-putdir)}
+[[ -x $putdir ]] || { echo "mtp-putdir nicht gefunden (MTP_PUTDIR setzen)"; exit 1; }
+args=(papercomic $basis/app documents "$basis/launcher/Paper Comic.sh")
+while (( $# )); do
+  if [[ $1 == --import ]]; then args+=(papercomic/import "$2"); shift 2
+  else args+=(comics "$1"); shift; fi
+done
+for i in {1..15}; do system_profiler SPUSBDataType 2>/dev/null | grep -qi kindle && break; sleep 2; done
+exec $putdir $args

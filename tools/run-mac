@@ -1,0 +1,9 @@
+#!/bin/zsh
+# Startet Paper Comic im KOReader-Emulator am Mac (Colorsoft-Auflösung).
+# PC_SCRIPT steuert die App (siehe app/pc/devscript.lua), PC_HEADLESS=1 ohne Fenster.
+basis=${0:A:h:h}
+ko=$basis/vendor/macos/KOReader.app/Contents/koreader
+export PC_COMICS=${PC_COMICS:-$basis/dev/comics} PC_DATA=${PC_DATA:-$basis/dev/data}
+export EMULATE_READER_W=1264 EMULATE_READER_H=1680 EMULATE_READER_DPI=300
+[[ -n $PC_HEADLESS ]] && export SDL_VIDEO_DRIVER=offscreen
+cd $ko && exec ./luajit $basis/app/main.lua "$@"
