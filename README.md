@@ -31,6 +31,8 @@ Comics are CBZ files. Paper Comic reads `ComicInfo.xml` if present.
 
 ## Install
 
+Easiest: download `paper-comic-kindle-x.y.z.zip` from [Releases](https://github.com/Wiredframe/paper-comic-kindle/releases), unzip it and copy its three folders (`papercomic`, `documents`, `comics`) to the root of the Kindle's USB drive. Step by step:
+
 1. Connect the Kindle by USB. Close KOReader or Paper Comic first, otherwise the Kindle does not show up.
 2. Copy `app/` to `/mnt/us/papercomic/app` (on the USB drive: `papercomic/app`).
 3. Copy `launcher/Paper Comic.sh` to `documents/`.
