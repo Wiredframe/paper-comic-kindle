@@ -28,7 +28,7 @@ end
 -- der nur einen kleinen Teil der Breite einnimmt, durch eine weiße Lücke vom Bild getrennt ist
 -- und vor einer breiten Panelreihe steht. Was am Bild hängt (Sprechblasen, die aus dem Panel
 -- ragen), hat keine Lücke und bleibt; ein Logo in einer Anzeige steht vor keiner Panelreihe.
-local DECO_BAND, DECO_GAP, DECO_SPAN, DECO_REACH, DECO_NEXT = 0.025, 0.006, 0.3, 0.12, 0.7
+local DECO_BAND, DECO_GAP, DECO_SPAN, DECO_REACH, DECO_NEXT = 0.04, 0.006, 0.3, 0.12, 0.7
 
 local function margins(page, pw, ph)
     local z = 300 / math.max(pw, ph)
@@ -70,13 +70,19 @@ local function margins(page, pw, ph)
             return 0, frac(j), 0
         end
         -- Kleinteil? Streifen bis zur nächsten Lücke, dann die Lücke bis zum eigentlichen Bild
+        -- Lücken unter der Mindestlücke gehören zum Kleinteil (z. B. der dünne Rand eines Kreises)
         local j, lo, hi = i, other, -1
-        while inside(j) and ink(j) do
-            lo, hi = math.min(lo, t.lo[j]), math.max(hi, t.hi[j])
-            j = j + step
+        local k
+        while true do
+            while inside(j) and ink(j) do
+                lo, hi = math.min(lo, t.lo[j]), math.max(hi, t.hi[j])
+                j = j + step
+            end
+            k = j
+            while inside(k) and not ink(k) do k = k + step end
+            if not inside(k) or math.abs(k - j) >= size * DECO_GAP or math.abs(k - i) > size * DECO_BAND then break end
+            j = k
         end
-        local k = j
-        while inside(k) and not ink(k) do k = k + step end
         -- Breite des Bildes direkt hinter der Lücke (die nächsten 3 % der Seite)
         local nlo, nhi, q = other, -1, k
         while inside(q) and math.abs(q - k) < size * 0.03 do
