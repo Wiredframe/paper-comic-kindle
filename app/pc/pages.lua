@@ -60,40 +60,48 @@ local function margins(page, pw, ph)
         local function ink(i) return t.n[i] > min_ink end
         local function frac(i) return ((step > 0) and i or (size - 1 - i)) / size end
         local function inside(i) return i >= 0 and i < size end
+        -- Kleinteil ab Zeile i? Streifen bis zur nächsten Lücke, dann die Lücke bis zum Bild.
+        -- Liefert den Beginn des Bildes und das Ende des Kleinteils oder nil.
+        local function deco(i)
+            if not decos then return nil end
+            -- Lücken unter der Mindestlücke gehören zum Kleinteil (z. B. der dünne Rand eines Kreises)
+            local j, lo, hi = i, other, -1
+            local k
+            while true do
+                while inside(j) and ink(j) do
+                    lo, hi = math.min(lo, t.lo[j]), math.max(hi, t.hi[j])
+                    j = j + step
+                end
+                k = j
+                while inside(k) and not ink(k) do k = k + step end
+                if not inside(k) or math.abs(k - j) >= size * DECO_GAP or math.abs(k - i) > size * DECO_BAND then break end
+                j = k
+            end
+            if not inside(k) or math.abs(j - i) > size * DECO_BAND or math.abs(k - j) < size * DECO_GAP
+                or (hi - lo + 1) > other * DECO_SPAN or frac(k) > DECO_REACH then return nil end
+            -- Breite des Bildes direkt hinter der Lücke (die nächsten 3 % der Seite)
+            local nlo, nhi, q = other, -1, k
+            while inside(q) and math.abs(q - k) < size * 0.03 do
+                if ink(q) then nlo, nhi = math.min(nlo, t.lo[q]), math.max(nhi, t.hi[q]) end
+                q = q + step
+            end
+            if (nhi - nlo + 1) < other * DECO_NEXT then return nil end
+            return k, j
+        end
         local start = from + step * math.ceil(size * SKIP)
         local i = start
         while inside(i) and not ink(i) do i = i + step end
         if math.abs(i - start) <= 1 then
+            -- Inhalt gleich am Rand: eine Kopfzeile dicht an der Kante oder ein randloses Bild
+            local i0 = from
+            while i0 ~= i and not ink(i0) do i0 = i0 + step end
+            local k, j = deco(i0)
+            if k then return frac(k), 0, frac(j) + 1 / size end
             -- Bild reicht bis an den Rand: nur einen weißen Scanstreifen davor exakt abschneiden
-            local j = from
-            while j ~= start and not ink(j) do j = j + step end
-            return 0, frac(j), 0
+            return 0, frac(i0), 0
         end
-        -- Kleinteil? Streifen bis zur nächsten Lücke, dann die Lücke bis zum eigentlichen Bild
-        -- Lücken unter der Mindestlücke gehören zum Kleinteil (z. B. der dünne Rand eines Kreises)
-        local j, lo, hi = i, other, -1
-        local k
-        while true do
-            while inside(j) and ink(j) do
-                lo, hi = math.min(lo, t.lo[j]), math.max(hi, t.hi[j])
-                j = j + step
-            end
-            k = j
-            while inside(k) and not ink(k) do k = k + step end
-            if not inside(k) or math.abs(k - j) >= size * DECO_GAP or math.abs(k - i) > size * DECO_BAND then break end
-            j = k
-        end
-        -- Breite des Bildes direkt hinter der Lücke (die nächsten 3 % der Seite)
-        local nlo, nhi, q = other, -1, k
-        while inside(q) and math.abs(q - k) < size * 0.03 do
-            if ink(q) then nlo, nhi = math.min(nlo, t.lo[q]), math.max(nhi, t.hi[q]) end
-            q = q + step
-        end
-        if decos and inside(k) and math.abs(j - i) <= size * DECO_BAND and math.abs(k - j) >= size * DECO_GAP
-            and (hi - lo + 1) <= other * DECO_SPAN and frac(k) <= DECO_REACH
-            and (nhi - nlo + 1) >= other * DECO_NEXT then
-            return frac(k), 0, frac(j) + 1 / size
-        end
+        local k, j = deco(i)
+        if k then return frac(k), 0, frac(j) + 1 / size end
         return frac(i), 0, 0
     end
     -- je Seite: Weißrand (bekommt den eingestellten Abstand), Scanstreifen, Ende eines Kleinteils
