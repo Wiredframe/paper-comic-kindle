@@ -40,7 +40,7 @@ Easiest: download `paper-comic-kindle-x.y.z.zip` from [Releases](https://github.
 4. Put your comics (`.cbz`) into `comics/` (`/mnt/us/comics`, subfolders are fine).
 5. Eject, then open **Paper Comic** from the Kindle library. If the cover does not appear, restart the Kindle once.
 
-App data (library, covers, previews, settings) lives in `/mnt/us/papercomic/data`, the log in `/mnt/us/papercomic/crash.log`.
+App data (library, covers, previews, settings) lives in `/mnt/us/papercomic/data`, the log in `/mnt/us/papercomic/crash.log`. To update, replace only `papercomic/app` and `documents/Paper Comic.sh`, never the whole `papercomic` folder.
 
 On a Mac with [libmtp](https://github.com/libmtp/libmtp), `tools/install [--import backup.zip] [issue.cbz …]` does steps 2 to 4 in one MTP session. It needs a small helper called `mtp-putdir`; set `MTP_PUTDIR` to its path.
 
