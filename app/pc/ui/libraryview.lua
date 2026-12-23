@@ -32,6 +32,8 @@ end
 
 -- Bilder (Cover, Vorschauen) einmal dekodieren und bis zum Seitenwechsel behalten.
 function LibraryView:cached(key, make)
+    local look = self.library.config:look()
+    key = key .. "|" .. look.saturation .. "|" .. look.gamma -- nach geänderter Einstellung neu
     if self.images[key] == nil then self.images[key] = make() or false end
     return self.images[key] or nil
 end

@@ -14,10 +14,11 @@ Paper Comic brings no runtime of its own. It runs on the KOReader that is alread
 - **Continue reading**: recently opened issues, clearable
 - **Bookmarks** with page previews and the story they belong to (taken from the ComicInfo summary), searchable by story title, random bookmark
 - **Reader**: one page full screen, tap left or right to turn pages, tap the middle for a small bar with a page overview (4×4 thumbnails), bookmark toggle, light and battery
+- **White margins cropped automatically**: empty borders are detected per page and cut off, the rest is centred. Pages whose artwork runs to the edge stay uncut. The remaining margin is adjustable (off, tight, some, more)
 - **Narrow margins filled automatically**: if filling the screen crops no more than 6 % (or 10 %), the page is shown like `object-fit: cover`
 - **End of issue**: offers the next issue of the same series
 - **Details** per issue: cover, facts, table of contents with story codes and credits, read/unread, favourite
-- **Colour settings**: more saturation and contrast for the e-ink colour screen (only increases, never less than the original), full-refresh interval
+- **Colour settings**: more saturation and contrast for the e-ink colour screen (only increases, never less than the original), also applied to covers and previews; full-refresh interval
 - **Sleep cover**: in standby the Kindle shows the cover of the current issue, full screen
 - **Samba**: browse a folder on an SMB share and download issues on demand. Wi-Fi is switched on when needed and off again afterwards
 - **Backup import** from Paper Comic Reader: progress, favourites, stories, bookmarks and previews
@@ -57,7 +58,7 @@ Copy the backup ZIP to `papercomic/import/` and choose `•••` › „Backup
 - `app/main.lua`: entry point instead of KOReader's `reader.lua`
 - `app/pc/library.lua`: entries in the backup format of Paper Comic Reader (`library.json`)
 - `app/pc/sources.lua`: sources with one interface: local folder and Samba (download into `data/cache`)
-- `app/pc/pages.lua`: pages via MuPDF (random access, scaling, optional cover-fit)
+- `app/pc/pages.lua`: pages via MuPDF (random access, scaling, white-margin detection, optional cover-fit)
 - `app/pc/ui/`: library, reader, page overview, details, settings, download, sleep cover
 - `app/bin/pcsmb`: tiny static ARM program on [libsmb2](https://github.com/sahlberg/libsmb2) for listing and downloading (`smb/pcsmb.c`, build with `smb/build.sh`, needs `cmake` and `zig`)
 

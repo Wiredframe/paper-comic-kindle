@@ -289,11 +289,25 @@ function Library:scanComics(on_change, on_done)
     if on_done then on_done() end
 end
 
--- Cover als BlitBuffer (Aufrufer gibt ihn frei), skaliert auf w x h.
+-- Kleines Bild als BlitBuffer (Aufrufer gibt ihn frei), skaliert auf w x h. Mit Sättigung
+-- oder Kontrast über MuPDF wie die Seiten selbst: Dekodieren, Skalieren und Farbe in einem Schritt.
+function Library:image(p, w, h)
+    local look = self.config:look()
+    if look.saturation ~= 1.0 or look.gamma ~= -1 then
+        local pages = Pages.open(p)
+        if pages then
+            local bb = pages:render(1, w, h, look, true) -- genau w x h wie RenderImage
+            pages:close()
+            if bb then return bb end
+        end
+    end
+    return RenderImage:renderImageFile(p, false, w, h)
+end
+
 function Library:coverImage(c, w, h)
     local p = self:coverPath(c)
     if not p or lfs.attributes(p, "mode") ~= "file" then return nil end
-    return RenderImage:renderImageFile(p, false, w, h)
+    return self:image(p, w, h)
 end
 
 function Library:markOpened(c)
@@ -359,7 +373,7 @@ end
 function Library:thumbImage(c, page, w, h)
     local p = self:thumbPath(c, page)
     if lfs.attributes(p, "mode") ~= "file" then return nil end
-    return RenderImage:renderImageFile(p, false, w, h)
+    return self:image(p, w, h)
 end
 
 -- Lesezeichen wie Bookmark in Paper Comic Reader (pageIndex 0-basiert, Geschichte optional).

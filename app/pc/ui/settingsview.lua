@@ -14,6 +14,8 @@ local ROWS = {
       options = { { 1.0, "Original" }, { 1.3, "Kräftig" }, { 1.6, "Stark" }, { 2.0, "Maximal" } } },
     { key = "contrast", label = "Kontrast", hint = "Linien und Flächen dunkler",
       options = { { 1.0, "Original" }, { 1.2, "Mehr" }, { 1.4, "Stark" }, { 1.7, "Maximal" } } },
+    { key = "crop", label = "Weißränder", hint = "Leere Ränder abschneiden, randlose Seiten bleiben ganz",
+      options = { { -1, "Aus" }, { 0.005, "Knapp" }, { 0.015, "Etwas Rand" }, { 0.03, "Mehr Rand" } } },
     { key = "fill_margin", label = "Seitenränder", hint = "Schmale Ränder füllen, Seite wird minimal beschnitten",
       options = { { 0, "Ganze Seite" }, { 0.06, "Schmale füllen" }, { 0.1, "Mehr füllen" } } },
     { key = "full_refresh_every", label = "Voller Refresh", hint = "Bildschirm blinkt einmal und ist dann wieder sauber",
@@ -80,13 +82,13 @@ function SettingsView:paintTo(bb, x0, y0)
     bb:paintRect(0, bar, W, 1, T.line)
 
     local y = bar + s(14)
-    local seg_h = s(50)
+    local seg_h = s(44)
     for _, r in ipairs(ROWS) do
         T.text(bb, m, y, r.label, 15, { bold = true })
         T.text(bb, W - m, y + s(3), r.hint, 11, { color = T.gray, align = "right", max_width = W * 0.6 })
         y = y + T.textHeight(15, true) + s(8)
         self:segments(bb, m, y, W - 2 * m, seg_h, r, cfg:get(r.key))
-        y = y + seg_h + s(20)
+        y = y + seg_h + s(14)
     end
     bb:paintRect(m, y - s(6), W - 2 * m, 1, T.light)
 

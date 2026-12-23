@@ -44,7 +44,7 @@ function Config:allSources()
 end
 
 -- Darstellung im Leser, gespeichert in den Einstellungen der App.
-Config.defaults = { saturation = 1.0, contrast = 1.0, full_refresh_every = 6, sleep_cover = 1, fill_margin = 0.06 }
+Config.defaults = { saturation = 1.0, contrast = 1.0, full_refresh_every = 6, sleep_cover = 1, fill_margin = 0.06, crop = 0.015 }
 
 function Config:get(key)
     local v = G_reader_settings:readSetting("pc_" .. key)

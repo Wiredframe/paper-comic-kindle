@@ -34,7 +34,7 @@ end
 
 function ReaderView:pageImage(i)
     if not self.pages or i < 0 or i >= self.pages.count then return nil end
-    if not self.cache[i] then self.cache[i] = self.pages:render(i + 1, self.dimen.w, self.dimen.h, self.library.config:look(), self.library.config:get("fill_margin")) or false end
+    if not self.cache[i] then self.cache[i] = self.pages:render(i + 1, self.dimen.w, self.dimen.h, self.library.config:look(), self.library.config:get("fill_margin"), self.library.config:get("crop")) or false end
     return self.cache[i] or nil
 end
 

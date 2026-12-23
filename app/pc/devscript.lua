@@ -29,6 +29,9 @@ function M.run(script)
         elseif cmd == "shot" then UIManager:forceRePaint() Screen:shot(a)
         elseif cmd == "query" then
             for _, w in ipairs(UIManager._window_stack) do if w.widget.search then w.widget.queries[w.widget.tab] = a w.widget.pages[w.widget.tab] = 1 UIManager:setDirty(w.widget, "full") end end
+        elseif cmd == "settings" then
+            local top = UIManager._window_stack[#UIManager._window_stack].widget
+            UIManager:show(require("pc/ui/settingsview"):new{ library = top.library })
         elseif cmd == "sleep" then require("ui/screensaver"):show()
         elseif cmd == "wake" then require("ui/screensaver"):close()
         elseif cmd == "quit" then UIManager:quit(0) return end
