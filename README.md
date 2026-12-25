@@ -19,6 +19,7 @@ Paper Comic brings no runtime of its own. It runs on the KOReader that is alread
 - **End of issue**: offers the next issue of the same series
 - **Details** per issue: cover, facts, table of contents with story codes and credits, read/unread, favourite
 - **Colour settings**: more saturation and contrast for the e-ink colour screen (only increases, never less than the original), also applied to covers and previews; full-refresh interval
+- **Light**: off, on or automatic in one switch. Automatic hands over to Amazon's auto brightness on models with a light sensor (Signature Edition); off and on switch it off again, so it can't turn the light back on
 - **Sleep cover**: in standby the Kindle shows the cover of the current issue, full screen
 - **Samba**: browse a folder on an SMB share and download issues on demand. Wi-Fi is switched on when needed and off again afterwards
 - **Backup import** from Paper Comic Reader: progress, favourites, stories, bookmarks and previews
