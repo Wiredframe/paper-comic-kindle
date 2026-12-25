@@ -8,6 +8,15 @@ Paper Comic brings no runtime of its own. It runs on the KOReader that is alread
 
 > The interface is in **German**. Labels are short and the layout is simple, so it is usable without German, but there is no translation yet.
 
+<p>
+  <img src="docs/screenshots/library.png" alt="Library" width="24%">
+  <img src="docs/screenshots/continue.png" alt="Continue reading" width="24%">
+  <img src="docs/screenshots/bookmarks.png" alt="Bookmarks" width="24%">
+  <img src="docs/screenshots/details.png" alt="Issue details" width="24%">
+</p>
+
+<sub>Library, continue reading, bookmarks and issue details, shown with made-up demo comics.</sub>
+
 ## Features
 
 - **Library** with covers in three columns, ComicInfo metadata (series, number, title, publisher, date), progress bars, filters (never opened, started, favourites, on the Kindle), sorting (series, newest, most opened, shuffled), search by issue number or title, and a random pick
