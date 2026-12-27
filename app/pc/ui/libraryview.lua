@@ -216,24 +216,11 @@ function LibraryView:search()
 end
 
 function LibraryView:jumpPage(count)
-    local InputDialog = require("ui/widget/inputdialog")
-    local d
-    d = InputDialog:new{
-        title = "Zu Seite springen (1 bis " .. count .. ")", input_type = "number",
-        buttons = {{
-            { text = "Abbrechen", id = "close", callback = function() UIManager:close(d) end },
-            { text = "Springen", is_enter_default = true, callback = function()
-                local n = tonumber(d:getInputText())
-                UIManager:close(d)
-                if not n then return end
-                self.pages[self.tab] = math.max(1, math.min(count, math.floor(n)))
-                self:freeCovers()
-                UIManager:setDirty(self, "full")
-            end },
-        }},
-    }
-    UIManager:show(d)
-    d:onShowKeyboard()
+    require("pc/ui/jumpdialog")(count, function(n)
+        self.pages[self.tab] = n
+        self:freeCovers()
+        UIManager:setDirty(self, "full")
+    end)
 end
 
 function LibraryView:chooseFilter()

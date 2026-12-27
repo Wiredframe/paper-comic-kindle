@@ -26,6 +26,9 @@ function M.run(script)
         elseif cmd == "tap" then gesture("tap", tonumber(a), tonumber(b))
         elseif cmd == "hold" then gesture("hold", tonumber(a), tonumber(b))
         elseif cmd == "swipe" then gesture("swipe", 0.5, 0.5, a)
+        elseif cmd == "type" then
+            local top = UIManager._window_stack[#UIManager._window_stack].widget
+            if top.addTextToInput then top:addTextToInput(a) end
         elseif cmd == "shot" then UIManager:forceRePaint() Screen:shot(a)
         elseif cmd == "query" then
             for _, w in ipairs(UIManager._window_stack) do if w.widget.search then w.widget.queries[w.widget.tab] = a w.widget.pages[w.widget.tab] = 1 UIManager:setDirty(w.widget, "full") end end

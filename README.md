@@ -23,7 +23,7 @@ Paper Comic brings no runtime of its own. It runs on the KOReader that is alread
 - **Continue reading**: recently opened issues, clearable
 - **Bookmarks** with page previews and the story they belong to (taken from the ComicInfo summary), searchable by story title. Random marks one with a thick frame, tap it to open
 - **Cloud symbol** next to the title: the issue is only on the server and will be downloaded when opened
-- **Reader**: one page full screen, tap left or right to turn pages, tap the middle for a small bar with a page overview (4×4 thumbnails), bookmark toggle, light and battery
+- **Reader**: one page full screen, tap left or right to turn pages, tap the middle for a small bar with a page overview (4×4 thumbnails), jump to a page by tapping the page number, bookmark toggle, light and battery
 - **Zoom**: long-press a spot to enlarge it 1.5×, rendered sharp from the original page. Swipe to move around, tap to return to the full page
 - **White margins cropped automatically**: empty borders are detected per page and cut off, the rest is centred. Pages whose artwork runs to the edge stay uncut. Small detached bits at the top or bottom edge, like page numbers and running heads, are cut away too; speech balloons that break out of a panel stay. The remaining margin is adjustable (off, tight, some, more)
 - **Narrow margins filled automatically**: if filling the screen crops no more than 6 % (or 10 %), the page is shown like `object-fit: cover`

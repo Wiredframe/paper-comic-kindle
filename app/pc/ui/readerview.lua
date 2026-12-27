@@ -86,7 +86,7 @@ function ReaderView:paintTo(bb, x0, y0)
     if self.chrome then self:paintChrome(bb) end
 end
 
--- Leiste oben: Zurück und Lesezeichen. Leiste unten: Seitenübersicht, Titel, Seitenzahl, Fortschritt.
+-- Leiste oben: Zurück und Lesezeichen. Leiste unten: Seitenübersicht, Titel, Seitenzahl (Tippen springt zu einer Seite), Fortschritt.
 function ReaderView:paintChrome(bb)
     local s = T.s
     local W, H = self.dimen.w, self.dimen.h
@@ -125,7 +125,8 @@ function ReaderView:paintChrome(bb)
     T.text(bb, m + s(28), by + ty, "Übersicht", 14, { bold = true })
     hit(0, by, W / 3, H - by, function() self:showGrid() end)
     T.text(bb, W / 2, by + ty, Library.displayTitle(self.comic), 13, { align = "center", color = T.gray, max_width = W / 3 })
-    T.text(bb, W - m, by + ty, string.format("%d / %d", self.index + 1, self.pages and self.pages.count or 0), 14, { align = "right" })
+    T.text(bb, W - m, by + ty, string.format("%d / %d", self.index + 1, self.pages and self.pages.count or 0), 14, { bold = true, align = "right" })
+    hit(W * 2 / 3, by, W / 3, H - by, function() self:jumpPage() end)
     local frac = self.pages and self.pages.count > 1 and self.index / (self.pages.count - 1) or 0
     T.progressBar(bb, m, H - s(12), W - 2 * m, s(3), frac)
 end
@@ -155,6 +156,14 @@ function ReaderView:toggleBookmark()
         dialog = ButtonDialog:new{ title = "Zu welcher Geschichte gehört die Seite?", buttons = buttons }
         UIManager:show(dialog)
     end
+end
+
+function ReaderView:jumpPage()
+    if not self.pages then return end
+    require("pc/ui/jumpdialog")(self.pages.count, function(n)
+        self.chrome = false
+        self:goTo(n - 1, "full")
+    end)
 end
 
 function ReaderView:showGrid()
