@@ -105,6 +105,12 @@ function Library:isLocal(c)
     return src and src:isLocal(c.sourceRelativePath)
 end
 
+-- Liegt nur auf dem Server und muss vor dem Lesen geladen werden.
+function Library:isRemote(c)
+    local src = self.sources[c.sourceId]
+    return src ~= nil and src.fetch ~= nil and not src:isLocal(c.sourceRelativePath)
+end
+
 -- Stellt sicher, dass das Heft lesbar auf dem Gerät liegt (Samba: laden in den Cache).
 -- on_done(ok, fehler). Gibt eine Abbruchfunktion zurück oder nil, wenn schon lokal.
 function Library:ensureLocal(c, on_progress, on_done)

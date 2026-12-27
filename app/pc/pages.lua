@@ -121,7 +121,10 @@ end
 --       Eine Zahl (z. B. 0.06) füllt nur, wenn dabei höchstens dieser Anteil wegfällt.
 -- crop: Weißränder abschneiden und den Rest mittig zeigen; die Zahl ist der Rand,
 --       der stehen bleibt (Anteil der Seite). nil oder negativ: aus.
-function Pages:render(n, max_w, max_h, look, fill, crop)
+-- detail: optional { factor, x, y }: vergrößert das fertige Seitenbild um factor und liefert den
+--       Ausschnitt um den Punkt x, y (Anteile des Seitenbilds), an den Bildrändern begrenzt.
+--       Zweiter und dritter Rückgabewert sind die begrenzte Mitte.
+function Pages:render(n, max_w, max_h, look, fill, crop, detail)
     local ok, page = pcall(self.doc.openPage, self.doc, n)
     if not ok or not page then return nil end
     local dc = DrawContext.new(0, 1.0, 0, 0, look and look.gamma or -1, false, look and look.saturation or 1.0)
@@ -154,9 +157,20 @@ function Pages:render(n, max_w, max_h, look, fill, crop)
         ox, oy = ox + math.floor((w - max_w) / 2), oy + math.floor((h - max_h) / 2)
         w, h = max_w, max_h
     end
+    local cx, cy
+    if detail then
+        local f = detail.factor
+        local vw, vh = math.floor(w * f), math.floor(h * f)
+        w, h = math.min(vw, max_w), math.min(vh, max_h)
+        local px = math.max(0, math.min(vw - w, math.floor(detail.x * vw - w / 2)))
+        local py = math.max(0, math.min(vh - h, math.floor(detail.y * vh - h / 2)))
+        ox, oy = math.floor(ox * f) + px, math.floor(oy * f) + py
+        cx, cy = (px + w / 2) / vw, (py + h / 2) / vh
+        dc:setZoom(zoom * f)
+    end
     local bb = page:draw_new(dc, w, h, ox, oy)
     page:close()
-    return bb
+    return bb, cx, cy
 end
 
 function Pages:close()

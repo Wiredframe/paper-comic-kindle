@@ -98,6 +98,11 @@ function LibraryView:grid(bb, area, items, cols, cover_ratio, text_h, cell)
     local cover_h = math.min(math.floor(cell_w * cover_ratio), math.floor(area.h / rows) - text_h)
     local per_page = rows * cols
     local count = math.max(1, math.ceil(#items / per_page))
+    if self.reveal then -- Seite mit diesem Eintrag aufschlagen
+        local target = math.ceil(self.reveal / per_page)
+        if target ~= self.pages[self.tab] then self:freeCovers() end
+        self.pages[self.tab], self.reveal = target, nil
+    end
     local page = math.max(1, math.min(self.pages[self.tab], count))
     self.pages[self.tab] = page
     for i = 1, per_page do
@@ -313,13 +318,14 @@ function LibraryView:bookmarkItems(all)
     return out
 end
 
+-- Zufall markiert ein Lesezeichen und schlägt seine Seite auf, geöffnet wird erst mit Tippen.
 function LibraryView:randomBookmark()
     local marks = self:bookmarkItems()
     if #marks == 0 then return end
-    local e = marks[math.random(#marks)]
-    if #marks > 1 and e.bookmark == self.last_random then e = marks[math.random(#marks)] end
-    self.last_random = e.bookmark
-    self:open(e.comic, e.bookmark.pageIndex)
+    local i = math.random(#marks)
+    if #marks > 1 and marks[i].bookmark == self.selected then i = i % #marks + 1 end
+    self.selected, self.reveal = marks[i].bookmark, i
+    UIManager:setDirty(self, "partial")
 end
 
 function LibraryView:clearRecents()
@@ -372,7 +378,8 @@ function LibraryView:comicGrid(bb, area, comics)
         if c.isRead then T.progressBar(bb_, x, ty, w, s(3), 1, T.gray)
         elseif p > 0 then T.progressBar(bb_, x, ty, w, s(3), p) end
         ty = ty + s(8)
-        T.text(bb_, x, ty, Library.displayTitle(c), 13, { bold = true, max_width = w })
+        local cloud = self.library:isRemote(c) and T.cloud(bb_, x + w, ty, t1) or 0
+        T.text(bb_, x, ty, Library.displayTitle(c), 13, { bold = true, max_width = w - cloud })
         local sub = Library.displaySubtitle(c) or (c.pageCount > 0 and (c.pageCount .. " Seiten")) or ""
         if sub ~= "" then T.text(bb_, x, ty + t1, sub, 11, { color = T.gray, max_width = w }) end
         self:hit(x, y, w, h + text_h - s(10), function() self:open(c) end, function() self:showDetail(c) end)
@@ -407,14 +414,16 @@ function LibraryView:paint_bookmarks(bb, area)
     local text_h = s(8) + t1 + t2 + s(16)
     return self:grid(bb, area, marks, 3, 1.5, text_h, function(bb_, e, x, y, w, h)
         local c, b = e.comic, e.bookmark
-        T.fitImage(bb_, function(iw, ih)
+        local ix, iy, iw_, ih_ = T.fitImage(bb_, function(iw, ih)
             return self:cached(c.id .. b.pageIndex .. iw .. "x" .. ih, function() return self.library:thumbImage(c, b.pageIndex, iw, ih) end)
         end, b.pageAspect or self.library:thumbAspect(c, b.pageIndex), x, y, w, h)
+        if b == self.selected then bb_:paintBorder(ix - s(5), iy - s(5), iw_ + s(10), ih_ + s(10), s(5), T.black) end
         local ty = y + h + s(8)
+        local cloud = self.library:isRemote(c) and T.cloud(bb_, x + w, ty, t1) or 0
         -- Zeile 1: Heft und Seite ("Topolino 1867 · S. 43"), Zeile 2 ganz für die Geschichte
         local suffix = " · S. " .. (b.pageIndex + 1)
         local pw = T.text(bb_, -10000, 0, suffix, 13)
-        local tw = T.text(bb_, x, ty, Library.displayTitle(c), 13, { bold = true, max_width = w - pw })
+        local tw = T.text(bb_, x, ty, Library.displayTitle(c), 13, { bold = true, max_width = w - pw - cloud })
         T.text(bb_, x + tw, ty, suffix, 13, { color = T.gray })
         if b.storyTitle then T.text(bb_, x, ty + t1, b.storyTitle, 11, { max_width = w }) end
         self:hit(x, y, w, h + text_h - s(10), function() self:open(c, b.pageIndex) end, function() self:bookmarkMenu(c, b) end)
@@ -424,6 +433,7 @@ end
 function LibraryView:setTab(id)
     if id == self.tab then return end
     self.tab = id
+    self.selected = nil
     G_reader_settings:saveSetting("pc_tab", id)
     self:freeCovers()
     UIManager:setDirty(self, "partial")
@@ -467,6 +477,7 @@ function LibraryView:refreshAfter()
 end
 
 function LibraryView:open(c, page)
+    self.selected = nil
     if not self.library:isLocal(c) then
         UIManager:show(require("pc/ui/download"):new{
             library = self.library, comic = c,

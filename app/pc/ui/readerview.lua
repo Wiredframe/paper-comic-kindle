@@ -1,5 +1,6 @@
 -- Leser: eine Seite im Vollbild, sonst nichts. Tippen links/rechts blättert,
 -- Tippen in die Mitte zeigt eine schmale Leiste mit Zurück und Seitenzahl.
+-- Langes Drücken vergrößert die Stelle, Wischen verschiebt sie, Tippen zeigt wieder die ganze Seite.
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
@@ -8,6 +9,9 @@ local Screen = require("device").screen
 local Library = require("pc/library")
 local Pages = require("pc/pages")
 local T = require("pc/ui/theme")
+
+local ZOOM = 1.5
+local ZOOM_STEP = 0.5 -- Weg je Wischen, Anteil des Bildschirms
 
 local ReaderView = InputContainer:extend{
     library = nil,
@@ -20,6 +24,7 @@ function ReaderView:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     self.ges_events = {
         Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
+        Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
         Swipe = { GestureRange:new{ ges = "swipe", range = self.dimen } },
     }
     self.dithered = true
@@ -32,10 +37,30 @@ function ReaderView:init()
     self.library:markOpened(self.comic)
 end
 
+function ReaderView:render(i, detail)
+    local config = self.library.config
+    return self.pages:render(i + 1, self.dimen.w, self.dimen.h, config:look(), config:get("fill_margin"), config:get("crop"), detail)
+end
+
 function ReaderView:pageImage(i)
     if not self.pages or i < 0 or i >= self.pages.count then return nil end
-    if not self.cache[i] then self.cache[i] = self.pages:render(i + 1, self.dimen.w, self.dimen.h, self.library.config:look(), self.library.config:get("fill_margin"), self.library.config:get("crop")) or false end
+    if not self.cache[i] then self.cache[i] = self:render(i) or false end
     return self.cache[i] or nil
+end
+
+-- Zeigt den vergrößerten Ausschnitt um x, y (Anteile des Seitenbilds). Neu gerendert, also scharf;
+-- das normale Seitenbild bleibt im Cache, damit es beim Zurückzoomen sofort da ist.
+function ReaderView:zoomTo(x, y)
+    local bb, cx, cy = self:render(self.index, { factor = ZOOM, x = x, y = y })
+    if not bb then return end
+    self:freeZoom()
+    self.zoom = { bb = bb, x = cx, y = cy }
+    UIManager:setDirty(self, "partial")
+end
+
+function ReaderView:freeZoom()
+    if self.zoom then self.zoom.bb:free() end
+    self.zoom = nil
 end
 
 -- Nur die aktuelle Seite und ihre Nachbarn behalten.
@@ -51,7 +76,7 @@ end
 function ReaderView:paintTo(bb, x0, y0)
     local W, H = self.dimen.w, self.dimen.h
     bb:paintRect(x0, y0, W, H, T.white)
-    local img = self:pageImage(self.index)
+    local img = self.zoom and self.zoom.bb or self:pageImage(self.index)
     if img then
         local iw, ih = img:getWidth(), img:getHeight()
         bb:blitFrom(img, x0 + math.floor((W - iw) / 2), y0 + math.floor((H - ih) / 2), 0, 0, iw, ih)
@@ -163,7 +188,41 @@ function ReaderView:goTo(i, refresh)
     if self.turns % 5 == 0 then self.library:save() end
 end
 
+function ReaderView:onHold(_, ges)
+    if self.zoom then return true end
+    local img = self:pageImage(self.index)
+    if not img then return true end
+    self.chrome = false
+    local iw, ih = img:getWidth(), img:getHeight()
+    self:zoomTo((ges.pos.x - (self.dimen.w - iw) / 2) / iw, (ges.pos.y - (self.dimen.h - ih) / 2) / ih)
+    return true
+end
+
+-- Ausschnitt verschieben: Der Inhalt folgt dem Finger, auch schräg.
+function ReaderView:panZoom(direction)
+    local img = self:pageImage(self.index)
+    if not img then return end
+    local dx = direction:find("west") and 1 or direction:find("east") and -1 or 0
+    local dy = direction:find("north") and 1 or direction:find("south") and -1 or 0
+    local z = self.zoom
+    local x = z.x + dx * ZOOM_STEP * self.dimen.w / (img:getWidth() * ZOOM)
+    local y = z.y + dy * ZOOM_STEP * self.dimen.h / (img:getHeight() * ZOOM)
+    -- Am Rand angekommen: kein unnötiger Bildaufbau
+    local function limit(v, size, screen)
+        local half = math.min(0.5, screen / (size * ZOOM) / 2)
+        return math.max(half, math.min(1 - half, v))
+    end
+    x, y = limit(x, img:getWidth(), self.dimen.w), limit(y, img:getHeight(), self.dimen.h)
+    if math.abs(x - z.x) < 0.005 and math.abs(y - z.y) < 0.005 then return end
+    self:zoomTo(x, y)
+end
+
 function ReaderView:onTap(_, ges)
+    if self.zoom then
+        self:freeZoom()
+        UIManager:setDirty(self, "partial")
+        return true
+    end
     local x, y, W = ges.pos.x, ges.pos.y, self.dimen.w
     if self.chrome then
         for _, h in ipairs(self.hits or {}) do
@@ -206,6 +265,7 @@ function ReaderView:forward()
 end
 
 function ReaderView:onSwipe(_, ges)
+    if self.zoom then self:panZoom(ges.direction) return true end
     if ges.direction == "west" then self:forward()
     elseif ges.direction == "east" then self:goTo(self.index - 1)
     elseif ges.direction == "south" and ges.pos.y < self.dimen.h * 0.2 then self:close() end
@@ -217,6 +277,7 @@ function ReaderView:close()
 end
 
 function ReaderView:onCloseWidget()
+    self:freeZoom()
     for _, bb in pairs(self.cache) do if bb then bb:free() end end
     self.cache = {}
     if self.pages then self.pages:close() self.pages = nil end

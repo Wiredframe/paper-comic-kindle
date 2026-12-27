@@ -77,6 +77,14 @@ function T.ribbon(bb, x, y, w, h, filled)
     T.icon(bb, filled and "bookmark" or "bookmark.outline", x, y, w, h)
 end
 
+-- Wolke: Das Heft liegt nur auf dem Server. Rechtsbündig bei x, mittig in einer Zeile der Höhe h.
+-- Gibt die belegte Breite samt Abstand zurück.
+function T.cloud(bb, x, y, h)
+    local w, ih = T.s(21), T.s(14)
+    T.icon(bb, "cloud", x - w, y + math.floor((h - ih) / 2), w, ih)
+    return w + T.s(6)
+end
+
 -- Kleines Rastersymbol (2 x 2 Kacheln).
 function T.gridIcon(bb, x, y, size)
     local g = math.max(2, math.floor(size / 8))

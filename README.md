@@ -21,12 +21,14 @@ Paper Comic brings no runtime of its own. It runs on the KOReader that is alread
 
 - **Library** with covers in three columns, ComicInfo metadata (series, number, title, publisher, date), progress bars, filters (never opened, started, favourites, on the Kindle), sorting (series, newest, most opened, shuffled), search by issue number or title, and a random pick
 - **Continue reading**: recently opened issues, clearable
-- **Bookmarks** with page previews and the story they belong to (taken from the ComicInfo summary), searchable by story title, random bookmark
+- **Bookmarks** with page previews and the story they belong to (taken from the ComicInfo summary), searchable by story title. Random marks one with a thick frame, tap it to open
+- **Cloud symbol** next to the title: the issue is only on the server and will be downloaded when opened
 - **Reader**: one page full screen, tap left or right to turn pages, tap the middle for a small bar with a page overview (4×4 thumbnails), bookmark toggle, light and battery
+- **Zoom**: long-press a spot to enlarge it 1.5×, rendered sharp from the original page. Swipe to move around, tap to return to the full page
 - **White margins cropped automatically**: empty borders are detected per page and cut off, the rest is centred. Pages whose artwork runs to the edge stay uncut. Small detached bits at the top or bottom edge, like page numbers and running heads, are cut away too; speech balloons that break out of a panel stay. The remaining margin is adjustable (off, tight, some, more)
 - **Narrow margins filled automatically**: if filling the screen crops no more than 6 % (or 10 %), the page is shown like `object-fit: cover`
 - **End of issue**: offers the next issue of the same series
-- **Details** per issue: cover, facts, table of contents with story codes and credits, read/unread, favourite
+- **Details** per issue: cover, facts, table of contents with story codes and credits, bookmarks as thumbnails that open at their page, read/unread, favourite
 - **Colour settings**: more saturation and contrast for the e-ink colour screen (only increases, never less than the original), also applied to covers and previews; full-refresh interval
 - **Light**: off, on or automatic in one switch. Automatic hands over to Amazon's auto brightness on models with a light sensor (Signature Edition); off and on switch it off again, so it can't turn the light back on
 - **Sleep cover**: in standby the Kindle shows the cover of the current issue, full screen

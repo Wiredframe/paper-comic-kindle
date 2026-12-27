@@ -1,5 +1,6 @@
 -- Details eines Hefts: Cover, Angaben, Lesen/Von vorn/Gelesen und das Inhaltsverzeichnis
--- aus ComicInfo (Geschichten mit Art, Code und Mitwirkenden). Lesezeichen des Hefts unten.
+-- aus ComicInfo (Geschichten mit Art, Code und Mitwirkenden). Davor die Lesezeichen
+-- als Raster mit Vorschaubildern; Geschichten mit Lesezeichen öffnen das Heft an dessen Seite.
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
@@ -23,6 +24,7 @@ function DetailView:init()
     }
     self.dithered = true
     self.page = 1
+    self.thumbs = {}
 end
 
 function DetailView:hit(x, y, w, h, fn) self.hits[#self.hits + 1] = { x = x, y = y, w = w, h = h, fn = fn } end
@@ -46,6 +48,84 @@ local function dateLabel(c)
     if not c.year then return nil end
     if c.month and MONATE[c.month] then return (c.day and (c.day .. ". ") or "") .. MONATE[c.month] .. " " .. c.year end
     return tostring(c.year)
+end
+
+-- Lesezeichen je Geschichte (Nummer in c.stories -> Liste). Der Code ist eindeutig,
+-- der Titel nur Ersatz (Geschichten ohne Code).
+local function marksByStory(c)
+    local marks, by_code, by_title = {}, {}, {}
+    for i, st in ipairs(c.stories or {}) do
+        marks[i] = {}
+        if st.code and not by_code[st.code] then by_code[st.code] = marks[i] end
+        if not by_title[st.title] then by_title[st.title] = marks[i] end
+    end
+    for _, b in ipairs(c.bookmarks or {}) do
+        local list = (b.storyCode and by_code[b.storyCode]) or (b.storyTitle and by_title[b.storyTitle])
+        if list then list[#list + 1] = b end
+    end
+    return marks
+end
+
+-- Seiten der Lesezeichen rechts in der Zeile, jede einzeln antippbar. Gibt die Breite zurück.
+function DetailView:paintMarks(bb, marks, right, y, h, min_x)
+    local s = T.s
+    local x = right
+    for i = #marks, 1, -1 do
+        local b = marks[i]
+        local label = "S. " .. (b.pageIndex + 1)
+        local w = T.text(bb, -10000, 0, label, 13, { bold = true }) + s(18)
+        if x - w < min_x then break end
+        T.ribbon(bb, x - w, y + math.floor((h - s(18)) / 2), s(12), s(18), true)
+        T.text(bb, x, y + math.floor((h - T.textHeight(13, true)) / 2), label, 13, { bold = true, align = "right" })
+        self:hit(x - w - s(8), y, w + s(16), h, function() self:openAt(b.pageIndex) end)
+        x = x - w - s(16)
+    end
+    return right - x
+end
+
+local COLS = 4
+
+-- Eine Rasterzeile Lesezeichen ab Nummer first: Vorschau, Seite, Geschichte.
+function DetailView:paintThumbs(bb, first, x, y, cell_w, cover_h, gap)
+    local s = T.s
+    local c = self.comic
+    for i = first, math.min(#c.bookmarks, first + COLS - 1) do
+        local b = c.bookmarks[i]
+        T.fitImage(bb, function(iw, ih)
+            local key = b.pageIndex .. "/" .. iw .. "x" .. ih
+            if self.thumbs[key] == nil then self.thumbs[key] = self.library:thumbImage(c, b.pageIndex, iw, ih) or false end
+            return self.thumbs[key] or nil
+        end, b.pageAspect or self.library:thumbAspect(c, b.pageIndex), x, y, cell_w, cover_h)
+        local ty = y + cover_h + s(6)
+        T.text(bb, x, ty, "S. " .. (b.pageIndex + 1), 13, { bold = true, max_width = cell_w })
+        if b.storyTitle then T.text(bb, x, ty + T.textHeight(13, true), b.storyTitle, 11, { max_width = cell_w }) end
+        self:hit(x, y, cell_w, cover_h + s(6) + T.textHeight(13, true) + T.textHeight(11), function() self:openAt(b.pageIndex) end)
+        x = x + cell_w + gap
+    end
+end
+
+function DetailView:paintStory(bb, st, i, marks, y, row_h)
+    local s = T.s
+    local W, m = self.dimen.w, s(16)
+    local h1, h2 = T.textHeight(14, true), T.textHeight(11)
+    bb:paintRect(m, y, W - 2 * m, 1, T.light)
+    local ry = y + s(8)
+    local nw = T.text(bb, m, ry, (st.number or i) .. ".", 14, { bold = true, color = T.gray })
+    local lx = m + math.max(nw, s(40)) + s(6)
+    local kw = 0
+    if st.kind ~= "" then
+        kw = T.text(bb, W - m, ry + s(2), st.kind, 11, { color = T.gray, align = "right" }) + s(12)
+    end
+    T.text(bb, lx, ry, st.title, 14, { bold = true, max_width = W - m - lx - kw })
+    local mw = self:paintMarks(bb, marks, W - m, ry + h1, h2 * 2, W / 2)
+    if st.code then T.text(bb, lx, ry + h1, st.code, 11, { color = T.gray, max_width = W - m - lx - mw }) end
+    if #st.credits > 0 then
+        local parts = {}
+        for _, cr in ipairs(st.credits) do parts[#parts + 1] = cr.role .. ": " .. cr.name end
+        T.text(bb, lx, ry + h1 + h2, table.concat(parts, "  ·  "), 11, { max_width = W - m - lx - mw })
+    end
+    -- Ganze Zeile führt zum ersten Lesezeichen (einzelne Seiten rechts haben Vorrang)
+    if marks[1] then self:hit(0, y, W, row_h, function() self:openAt(marks[1].pageIndex) end) end
 end
 
 function DetailView:paintTo(bb, x0, y0)
@@ -117,36 +197,42 @@ function DetailView:paintTo(bb, x0, y0)
     y = math.max(y + ch, ty) + s(24)
     local stories = c.stories or {}
     if #stories == 0 and c.summary then
-        T.text(bb, m, y, c.summary, 12, { max_width = W - 2 * m })
-        return
+        y = y + select(2, T.text(bb, m, y, c.summary, 12, { max_width = W - 2 * m })) + s(18)
     end
-    if #stories == 0 then return end
-    T.text(bb, m, y, "Inhalt", 18, { bold = true })
-    y = y + T.textHeight(18, true) + s(8)
-    local h1, h2 = T.textHeight(14, true), T.textHeight(11)
-    local row_h = h1 + h2 * 2 + s(14)
-    local per_page = math.max(1, math.floor((H - y - s(50)) / row_h))
-    local count = math.ceil(#stories / per_page)
+    -- Erst alle Blöcke mit ihrer Höhe sammeln, dann auf Seiten verteilen.
+    local blocks = {}
+    local head_h = T.textHeight(18, true) + s(8)
+    local function add(h, paint) blocks[#blocks + 1] = { h = h, paint = paint } end
+    -- Die Überschrift gehört zum ersten Block, sonst stünde sie allein am Seitenende.
+    local function titled(title, h, paint)
+        add(head_h + h, function(by)
+            T.text(bb, m, by, title, 18, { bold = true })
+            paint(by + head_h)
+        end)
+    end
+    local gap = s(14)
+    local cell_w = math.floor((W - 2 * m - (COLS - 1) * gap) / COLS)
+    local cover_h = math.floor(cell_w * 1.45)
+    local thumbs_h = cover_h + s(6) + T.textHeight(13, true) + T.textHeight(11) + s(16)
+    for i = 1, #c.bookmarks, COLS do
+        local function paint(by) self:paintThumbs(bb, i, m, by, cell_w, cover_h, gap) end
+        if i == 1 then titled("Lesezeichen", thumbs_h, paint) else add(thumbs_h, paint) end
+    end
+    local row_h = T.textHeight(14, true) + T.textHeight(11) * 2 + s(14)
+    local marks = marksByStory(c)
+    for i, st in ipairs(stories) do
+        local function paint(by) self:paintStory(bb, st, i, marks[i], by, row_h) end
+        if i == 1 then titled("Inhalt", row_h, paint) else add(row_h, paint) end
+    end
+    if #blocks == 0 then return end
+    local count, by = 1, y
+    for _, b in ipairs(blocks) do
+        if by > y and by + b.h > H - s(50) then count, by = count + 1, y end
+        b.page, b.y = count, by
+        by = by + b.h
+    end
     self.page = math.max(1, math.min(self.page, count))
-    for i = (self.page - 1) * per_page + 1, math.min(#stories, self.page * per_page) do
-        local st = stories[i]
-        bb:paintRect(m, y, W - 2 * m, 1, T.light)
-        local ry = y + s(8)
-        local nw = T.text(bb, m, ry, (st.number or i) .. ".", 14, { bold = true, color = T.gray })
-        local lx = m + math.max(nw, s(40)) + s(6)
-        local kw = 0
-        if st.kind ~= "" then
-            kw = T.text(bb, W - m, ry + s(2), st.kind, 11, { color = T.gray, align = "right" }) + s(12)
-        end
-        T.text(bb, lx, ry, st.title, 14, { bold = true, max_width = W - m - lx - kw })
-        if st.code then T.text(bb, lx, ry + h1, st.code, 11, { color = T.gray }) end
-        if #st.credits > 0 then
-            local parts = {}
-            for _, cr in ipairs(st.credits) do parts[#parts + 1] = cr.role .. ": " .. cr.name end
-            T.text(bb, lx, ry + h1 + h2, table.concat(parts, "  ·  "), 11, { max_width = W - m - lx })
-        end
-        y = y + row_h
-    end
+    for _, b in ipairs(blocks) do if b.page == self.page then b.paint(b.y) end end
     T.pager(bb, W, H - s(48), s(48), self.page, count, function(...) self:hit(...) end, function(d)
         self.page = self.page + d
         UIManager:setDirty(self, "partial")
@@ -184,6 +270,8 @@ end
 
 function DetailView:onCloseWidget()
     if self.cover then self.cover:free() self.cover = nil end
+    for _, img in pairs(self.thumbs) do if img then img:free() end end
+    self.thumbs = {}
     if self.on_close then self.on_close() end
 end
 
